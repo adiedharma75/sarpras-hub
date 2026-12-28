@@ -137,24 +137,29 @@
       font-weight: 600;
       margin-top: 2px;
     }
-    .header-right {
+
+    /* Bar Tanggal Pembaruan */
+    .update-bar {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 7px;
-      flex-shrink: 0;
-    }
-    .autosave-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      background: rgba(0, 0, 0, 0.45);
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.42);
       border: 1px solid var(--card-border-soft);
-      color: var(--text-accent);
-      font-size: 0.64rem;
-      font-weight: 700;
-      padding: 5px 8px;
-      border-radius: 999px;
+      border-radius: 12px;
+      padding: 7px 12px;
+      margin-bottom: 10px;
+      font-size: 0.72rem;
+    }
+    .update-bar .u-label {
+      color: var(--text-muted);
+      font-weight: 600;
       white-space: nowrap;
+    }
+    .update-bar .u-date {
+      color: var(--accent-gold);
+      font-weight: 800;
+      text-align: right;
     }
 
     /* Bar Pilih Tema */
@@ -809,10 +814,13 @@
       <h1 class="font-bakbak">Sarpras Al-Furqon</h1>
       <div class="subtitle">Sarana & Prasarana Masjid Al Furqon</div>
     </div>
-    <div class="header-right">
-      <span class="autosave-pill" id="autosavePill">✅ Tersimpan</span>
-    </div>
   </header>
+
+  <!-- Bar Data Diperbarui Pada -->
+  <div class="update-bar">
+    <span class="u-label">📅 Data Diperbarui Pada</span>
+    <span class="u-date" id="lastUpdatedDisplay">28 Desember 2026</span>
+  </div>
 
   <!-- Bar Pilih Tema -->
   <div class="theme-bar">
@@ -1032,7 +1040,7 @@
     <div class="detail-box">
       <h4>Laporan & Backup Data</h4>
       <p style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
-        Semua perubahan tersimpan otomatis di browser perangkat ini (localStorage). Gunakan tombol di bawah untuk mengunduh laporan atau file backup.
+        Semua perubahan tersimpan otomatis di browser perangkat ini (localStorage). Saat mengunduh <strong>index.html</strong> terbaru untuk GitHub/Vercel, tanggal <em>Data Diperbarui Pada</em> akan otomatis diperbarui.
       </p>
       <button type="button" class="btn-gold" onclick="exportUpdatedHtml(true)">📥 Download index.html Terbaru</button>
       <button type="button" class="btn-secondary" onclick="exportCSV()">📊 Export Laporan ke CSV / Excel</button>
@@ -1064,6 +1072,9 @@
   const ADD_PIN = "002027";
   const STORAGE_KEY = "alfurqon_inventory_data_v1";
   const THEME_KEY = "alfurqon_inventory_theme_v1";
+  /*__LAST_UPDATED_START__*/
+  const LAST_UPDATED_DATE = "28 Desember 2026";
+  /*__LAST_UPDATED_END__*/
 
   let isEditUnlocked = false;
   let pendingAuthCallback = null;
@@ -1268,11 +1279,6 @@
   function saveAssets(message = "") {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
-      const pill = document.getElementById("autosavePill");
-      if (pill) {
-        const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-        pill.textContent = `✅ ${now}`;
-      }
       if (message) showToast(message);
     } catch (e) {
       showToast("⚠️ Memori browser penuh!");
@@ -1292,12 +1298,28 @@
     return "Rp " + (Number(num) || 0).toLocaleString("id-ID");
   }
 
+  function formatTanggalID(dateObj) {
+    return dateObj.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+
   function escapeHtml(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  /* Tampilkan tanggal pembaruan */
+  function renderLastUpdated() {
+    const el = document.getElementById("lastUpdatedDisplay");
+    if (el) {
+      el.textContent = LAST_UPDATED_DATE;
+    }
   }
 
   /* PIN Tambah Barang Baru */
@@ -1367,9 +1389,26 @@
 
   /* Build HTML file string terbaru */
   function buildUpdatedHtmlString() {
+    const todayStr = formatTanggalID(new Date());
     const cloneRoot = document.documentElement.cloneNode(true);
     cloneRoot.querySelectorAll('#commandPanel, #jvp-modal, chatgpt-sidebar, script[src*="chrome-extension"], style#_goober').forEach(el => el.remove());
-    const rawHtml = cloneRoot.outerHTML;
+
+    const cloneDateEl = cloneRoot.querySelector("#lastUpdatedDisplay");
+    if (cloneDateEl) cloneDateEl.textContent = todayStr;
+
+    let rawHtml = cloneRoot.outerHTML;
+
+    const luStart = "/*__LAST_UPDATED_START__*/";
+    const luEnd = "/*__LAST_UPDATED_END__*/";
+    const luSIdx = rawHtml.indexOf(luStart);
+    const luEIdx = rawHtml.indexOf(luEnd);
+    if (luSIdx !== -1 && luEIdx !== -1) {
+      rawHtml =
+        rawHtml.slice(0, luSIdx + luStart.length) +
+        `\n  const LAST_UPDATED_DATE = "${todayStr}";\n  ` +
+        rawHtml.slice(luEIdx);
+    }
+
     const startMarker = "/*__DEFAULT_DATA_START__*/";
     const endMarker = "/*__DEFAULT_DATA_END__*/";
     const sIdx = rawHtml.indexOf(startMarker);
@@ -1930,6 +1969,7 @@
 
   // Init
   setTheme(currentTheme);
+  renderLastUpdated();
   renderCategoryFilters();
   renderList();
 </script>
