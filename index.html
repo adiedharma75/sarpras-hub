@@ -156,21 +156,6 @@
       border-radius: 999px;
       white-space: nowrap;
     }
-    .btn-icon {
-      background: var(--btn-bg);
-      border: 1.5px solid var(--accent-gold);
-      color: var(--accent-gold);
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 1rem;
-      transition: transform 0.12s ease;
-    }
-    .btn-icon:active { transform: scale(0.92); }
 
     /* Bar Pilih Tema */
     .theme-bar {
@@ -668,6 +653,17 @@
       gap: 8px;
     }
 
+    .error-msg {
+      color: #fca5a5;
+      background: rgba(153, 27, 27, 0.45);
+      border: 1px solid #ef4444;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 0.78rem;
+      margin-top: 8px;
+      display: none;
+    }
+
     /* Buttons */
     .btn-gold {
       display: inline-flex;
@@ -815,7 +811,6 @@
     </div>
     <div class="header-right">
       <span class="autosave-pill" id="autosavePill">✅ Tersimpan</span>
-      <button type="button" class="btn-icon" onclick="cycleTheme()" title="Ganti Tema Cepat">🎨</button>
     </div>
   </header>
 
@@ -890,7 +885,7 @@
     <span class="ico">🔄</span><span>Pinjam</span>
     <span class="nav-badge" id="badgePinjam" style="display:none; background:#0284c7;">0</span>
   </button>
-  <button type="button" class="nav-add-wrap" onclick="openFormModal(null)" title="Tambah Barang Baru">
+  <button type="button" class="nav-add-wrap" onclick="requireAddPin(() => openFormModal(null))" title="Tambah Barang Baru">
     <div class="nav-add-btn">+</div>
     <span class="nav-add-label">TAMBAH</span>
   </button>
@@ -898,8 +893,8 @@
     <span class="ico">🔧</span><span>Servis</span>
     <span class="nav-badge" id="badgeServis" style="display:none;">0</span>
   </button>
-  <button type="button" class="nav-btn" id="nav-menu" onclick="openMenuModal()">
-    <span class="ico">⚙️</span><span>Menu</span>
+  <button type="button" class="nav-btn" id="nav-menu" onclick="requireEditAuth(() => openMenuModal())">
+    <span class="ico">⚙️</span><span>Edit</span>
   </button>
 </nav>
 
@@ -911,6 +906,44 @@
       <button type="button" class="btn-close" onclick="closeAllModals()">Tutup</button>
     </div>
     <div id="detailModalBody"></div>
+  </div>
+</div>
+
+<!-- Modal PIN Tambah Barang Baru -->
+<div class="modal-backdrop" id="pinModal" onclick="if(event.target===this) closeAllModals()">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3>🔐 Masukkan PIN Tambah Barang</h3>
+      <button type="button" class="btn-close" onclick="closeAllModals()">Tutup</button>
+    </div>
+    <p style="margin-bottom:10px; font-size:0.82rem; color:#cbd5e1;">
+      Masukkan PIN 6 digit untuk menambahkan barang baru ke inventory.
+    </p>
+    <div class="form-group">
+      <label for="addPinInput">PIN</label>
+      <input type="password" id="addPinInput" inputmode="numeric" maxlength="6" placeholder="Masukkan PIN..." />
+    </div>
+    <div class="error-msg" id="pinError">PIN salah. Silakan coba lagi.</div>
+    <button type="button" class="btn-gold" onclick="verifyAddPin()">Lanjut Tambah Barang</button>
+  </div>
+</div>
+
+<!-- Modal Password Edit -->
+<div class="modal-backdrop" id="passwordModal" onclick="if(event.target===this) closeAllModals()">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h3>🔒 Akses Menu Edit</h3>
+      <button type="button" class="btn-close" onclick="closeAllModals()">Tutup</button>
+    </div>
+    <p style="margin-bottom:10px; font-size:0.82rem; color:#cbd5e1;">
+      Masukkan password pengurus untuk mengakses menu Edit, ubah data barang, dan manajemen data Inventory Sarpras.
+    </p>
+    <div class="form-group">
+      <label for="adminPasswordInput">Password</label>
+      <input type="password" id="adminPasswordInput" placeholder="Masukkan password..." />
+    </div>
+    <div class="error-msg" id="passwordError">Password salah. Silakan coba lagi.</div>
+    <button type="button" class="btn-gold" onclick="verifyPassword()">Masuk ke Menu Edit</button>
   </div>
 </div>
 
@@ -993,21 +1026,21 @@
 <div class="modal-backdrop" id="menuModal" onclick="if(event.target===this) closeAllModals()">
   <div class="modal-sheet">
     <div class="modal-header">
-      <h3>⚙️ Menu & Manajemen Data</h3>
+      <h3>⚙️ Menu Edit & Manajemen Data</h3>
       <button type="button" class="btn-close" onclick="closeAllModals()">Tutup</button>
     </div>
     <div class="detail-box">
       <h4>Laporan & Backup Data</h4>
       <p style="font-size:0.75rem;color:#cbd5e1;margin-bottom:8px;">
-        Semua perubahan tersimpan otomatis di browser perangkat ini (localStorage). Gunakan tombol di bawah untuk export laporan atau backup file.
+        Semua perubahan tersimpan otomatis di browser perangkat ini (localStorage). Gunakan tombol di bawah untuk mengunduh laporan atau file backup.
       </p>
-      <button type="button" class="btn-gold" onclick="exportCSV()">📊 Export Laporan ke CSV / Excel</button>
+      <button type="button" class="btn-gold" onclick="exportUpdatedHtml(true)">📥 Download index.html Terbaru</button>
+      <button type="button" class="btn-secondary" onclick="exportCSV()">📊 Export Laporan ke CSV / Excel</button>
       <button type="button" class="btn-secondary" onclick="backupJSON()">💾 Backup Data (JSON)</button>
       <label class="btn-secondary" style="cursor:pointer;">
         📂 Import / Restore Data (JSON)
         <input type="file" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
       </label>
-      <button type="button" class="btn-secondary" onclick="exportUpdatedHtml()">📥 Download index.html Terbaru</button>
     </div>
 
     <div class="detail-box">
@@ -1027,8 +1060,14 @@
 </div>
 
 <script>
+  const ADMIN_PASS = "Sarpras$#1234";
+  const ADD_PIN = "202712";
   const STORAGE_KEY = "alfurqon_inventory_data_v1";
   const THEME_KEY = "alfurqon_inventory_theme_v1";
+
+  let isEditUnlocked = false;
+  let pendingAuthCallback = null;
+  let pendingPinCallback = null;
 
   const CATEGORIES = [
     "Semua",
@@ -1246,7 +1285,7 @@
     el.textContent = text;
     el.classList.add("show");
     clearTimeout(el._timer);
-    el._timer = setTimeout(() => el.classList.remove("show"), 2400);
+    el._timer = setTimeout(() => el.classList.remove("show"), 3200);
   }
 
   function formatRupiah(num) {
@@ -1259,6 +1298,94 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  /* PIN Tambah Barang Baru */
+  function requireAddPin(callback) {
+    pendingPinCallback = callback;
+    closeAllModals();
+    document.getElementById("addPinInput").value = "";
+    document.getElementById("pinError").style.display = "none";
+    document.getElementById("pinModal").classList.add("active");
+    setTimeout(() => document.getElementById("addPinInput").focus(), 150);
+  }
+
+  document.getElementById("addPinInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") verifyAddPin();
+  });
+
+  function verifyAddPin() {
+    const input = document.getElementById("addPinInput").value.trim();
+    if (input === ADD_PIN) {
+      closeAllModals();
+      if (typeof pendingPinCallback === "function") {
+        const cb = pendingPinCallback;
+        pendingPinCallback = null;
+        cb();
+      } else {
+        openFormModal(null);
+      }
+    } else {
+      document.getElementById("pinError").style.display = "block";
+    }
+  }
+
+  /* Password / Akses Edit */
+  function requireEditAuth(callback) {
+    if (isEditUnlocked) {
+      callback();
+      return;
+    }
+    pendingAuthCallback = callback;
+    closeAllModals();
+    document.getElementById("adminPasswordInput").value = "";
+    document.getElementById("passwordError").style.display = "none";
+    document.getElementById("passwordModal").classList.add("active");
+    setTimeout(() => document.getElementById("adminPasswordInput").focus(), 150);
+  }
+
+  document.getElementById("adminPasswordInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") verifyPassword();
+  });
+
+  function verifyPassword() {
+    const input = document.getElementById("adminPasswordInput").value;
+    if (input === ADMIN_PASS) {
+      isEditUnlocked = true;
+      closeAllModals();
+      if (typeof pendingAuthCallback === "function") {
+        const cb = pendingAuthCallback;
+        pendingAuthCallback = null;
+        cb();
+      } else {
+        openMenuModal();
+      }
+    } else {
+      document.getElementById("passwordError").style.display = "block";
+    }
+  }
+
+  /* Build HTML file string terbaru */
+  function buildUpdatedHtmlString() {
+    const cloneRoot = document.documentElement.cloneNode(true);
+    cloneRoot.querySelectorAll('#commandPanel, #jvp-modal, chatgpt-sidebar, script[src*="chrome-extension"], style#_goober').forEach(el => el.remove());
+    const rawHtml = cloneRoot.outerHTML;
+    const startMarker = "/*__DEFAULT_DATA_START__*/";
+    const endMarker = "/*__DEFAULT_DATA_END__*/";
+    const sIdx = rawHtml.indexOf(startMarker);
+    const eIdx = rawHtml.indexOf(endMarker);
+
+    let fullHtml = "<!DOCTYPE html>\n" + rawHtml;
+    if (sIdx !== -1 && eIdx !== -1) {
+      fullHtml =
+        "<!DOCTYPE html>\n" +
+        rawHtml.slice(0, sIdx + startMarker.length) +
+        "\n  const defaultAssets = " +
+        JSON.stringify(assets, null, 2) +
+        ";\n  " +
+        rawHtml.slice(eIdx);
+    }
+    return fullHtml;
   }
 
   /* Tema */
@@ -1276,13 +1403,6 @@
     document.getElementById("btnThemeGreen").className = "pill-btn" + (currentTheme === "green-gold" ? " active" : "");
     document.getElementById("btnThemeBlack").className = "pill-btn" + (currentTheme === "black-gold" ? " active" : "");
     document.getElementById("btnThemeBlue").className = "pill-btn" + (currentTheme === "blue-gold" ? " active" : "");
-  }
-
-  function cycleTheme() {
-    const order = ["green-gold", "black-gold", "blue-gold"];
-    const next = order[(order.indexOf(currentTheme) + 1) % order.length];
-    setTheme(next);
-    showToast("Tema diganti: " + (next === "green-gold" ? "Hijau Gold" : next === "black-gold" ? "Hitam Gold" : "Biru Gold"));
   }
 
   /* Render Filter Kategori & Dropdown Form */
@@ -1509,7 +1629,7 @@
           <div class="detail-row"><span class="k">Tgl Pinjam</span><span class="v">${escapeHtml(b.date || "-")}</span></div>
           <div class="detail-row"><span class="k">Rencana Kembali</span><span class="v">${escapeHtml(b.returnDate || "-")}</span></div>
           ${waHref ? `<a class="wa-btn" href="${waHref}" target="_blank" rel="noopener">💬 Hubungi Peminjam (WA)</a>` : ""}
-          <button type="button" class="btn-secondary" onclick="returnBorrowedAsset('${escapeHtml(a.id)}')">✅ Tandai Sudah Dikembalikan</button>
+          <button type="button" class="btn-secondary" onclick="requireEditAuth(() => returnBorrowedAsset('${escapeHtml(a.id)}'))">✅ Tandai Sudah Dikembalikan</button>
         ` : `
           <div class="form-row">
             <div class="form-group">
@@ -1531,7 +1651,7 @@
               <input type="date" id="bw-return" />
             </div>
           </div>
-          <button type="button" class="btn-secondary" onclick="saveBorrowStatus('${escapeHtml(a.id)}')">Catat Peminjaman</button>
+          <button type="button" class="btn-secondary" onclick="requireEditAuth(() => saveBorrowStatus('${escapeHtml(a.id)}'))">Catat Peminjaman</button>
         `}
       </div>
 
@@ -1550,12 +1670,12 @@
           <label>Tambah Catatan Perawatan Baru</label>
           <input type="text" id="new-log-note" placeholder="Contoh: Ganti baterai / cuci AC..." />
         </div>
-        <button type="button" class="btn-secondary" onclick="addServiceLog('${escapeHtml(a.id)}')">+ Tambah Log Servis</button>
+        <button type="button" class="btn-secondary" onclick="requireEditAuth(() => addServiceLog('${escapeHtml(a.id)}'))">+ Tambah Log Servis</button>
       </div>
 
-      <button type="button" class="btn-gold" onclick="openFormModal('${escapeHtml(a.id)}')">✏️ Edit Data Barang</button>
+      <button type="button" class="btn-gold" onclick="requireEditAuth(() => openFormModal('${escapeHtml(a.id)}'))">✏️ Edit Data Barang</button>
       <div id="deleteConfirmArea">
-        <button type="button" class="btn-danger" onclick="showDeleteConfirm('${escapeHtml(a.id)}')">🗑️ Hapus Barang</button>
+        <button type="button" class="btn-danger" onclick="requireEditAuth(() => showDeleteConfirm('${escapeHtml(a.id)}'))">🗑️ Hapus Barang</button>
       </div>
     `;
     document.getElementById("detailModal").classList.add("active");
@@ -1564,7 +1684,8 @@
   function saveBorrowStatus(id) {
     const a = assets.find(item => item.id === id);
     if (!a) return;
-    const name = document.getElementById("bw-name").value.trim();
+    const nameEl = document.getElementById("bw-name");
+    const name = nameEl ? nameEl.value.trim() : "";
     if (!name) {
       showToast("Nama peminjam wajib diisi!");
       return;
@@ -1576,7 +1697,7 @@
       date: document.getElementById("bw-date").value,
       returnDate: document.getElementById("bw-return").value
     };
-    saveAssets("Peminjaman berhasil dicatat!");
+    saveAssets("Peminjaman dicatat!");
     renderList();
     openDetailModal(id);
   }
@@ -1585,7 +1706,7 @@
     const a = assets.find(item => item.id === id);
     if (!a) return;
     a.borrow = { active: false, name: "", phone: "", date: "", returnDate: "" };
-    saveAssets("Barang ditandai sudah dikembalikan!");
+    saveAssets("Barang ditandai dikembalikan!");
     renderList();
     openDetailModal(id);
   }
@@ -1594,7 +1715,7 @@
     const a = assets.find(item => item.id === id);
     if (!a) return;
     const inp = document.getElementById("new-log-note");
-    const note = inp.value.trim();
+    const note = inp ? inp.value.trim() : "";
     if (!note) {
       showToast("Isi catatan perawatan terlebih dahulu!");
       return;
@@ -1684,7 +1805,7 @@
       if (idx !== -1) {
         assets[idx] = { ...assets[idx], ...payload };
       }
-      saveAssets("Data barang berhasil diperbarui!");
+      saveAssets("Data barang diperbarui!");
     } else {
       assets.unshift({
         id: "ast-" + Date.now(),
@@ -1692,7 +1813,7 @@
         borrow: { active: false, name: "", phone: "", date: "", returnDate: "" },
         logs: []
       });
-      saveAssets("Barang baru berhasil ditambahkan!");
+      saveAssets("Barang baru ditambahkan!");
     }
 
     closeAllModals();
@@ -1793,24 +1914,8 @@
     event.target.value = "";
   }
 
-  function exportUpdatedHtml() {
-    const rawHtml = document.documentElement.outerHTML;
-    const startMarker = "/*__DEFAULT_DATA_START__*/";
-    const endMarker = "/*__DEFAULT_DATA_END__*/";
-    const sIdx = rawHtml.indexOf(startMarker);
-    const eIdx = rawHtml.indexOf(endMarker);
-
-    let fullHtml = "<!DOCTYPE html>\n" + rawHtml;
-    if (sIdx !== -1 && eIdx !== -1) {
-      fullHtml =
-        "<!DOCTYPE html>\n" +
-        rawHtml.slice(0, sIdx + startMarker.length) +
-        "\n  const defaultAssets = " +
-        JSON.stringify(assets, null, 2) +
-        ";\n  " +
-        rawHtml.slice(eIdx);
-    }
-
+  function exportUpdatedHtml(showMsg = true) {
+    const fullHtml = buildUpdatedHtmlString();
     const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1820,7 +1925,7 @@
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    showToast("File index.html terbaru berhasil didownload!");
+    if (showMsg) showToast("File index.html terbaru berhasil didownload!");
   }
 
   // Init
